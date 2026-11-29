@@ -88,11 +88,19 @@ a { color: var(--accent); }
 .cases b { color: var(--accent); }
 
 /* 기능 */
-.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
-.features article { padding: 24px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); }
-.ico { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
-.features h3 { margin: 0 0 8px; font-size: 18px; }
-.features p { margin: 0; color: var(--muted); font-size: 15px; }
+/* 기능: 설명 글과 실제 앱 화면을 번갈아 (족보 사이트와 같은 짜임) */
+.shots { margin-top: 36px; }
+.shot-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 44px; align-items: center; margin-bottom: 64px; }
+.shot-row:last-child { margin-bottom: 0; }
+.shot-row:nth-child(even) { grid-template-columns: 1.3fr 1fr; }
+.shot-row:nth-child(even) .text { order: 2; }
+.shot-row h3 { margin: 0 0 10px; font-size: 22px; letter-spacing: -0.01em; }
+.shot-row p { margin: 0 0 10px; color: var(--muted); }
+.shot-row p b { color: var(--text); }
+.shot-row ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+.shot-row li { margin: 4px 0; }
+.shot-row .pic { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #0b1122; box-shadow: 0 14px 36px rgba(11, 17, 34, 0.18); }
+.shot-row .pic img { display: block; width: 100%; height: auto; }
 
 /* 단계 */
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; counter-reset: step; }
@@ -130,13 +138,13 @@ a { color: var(--accent); }
   .hero { padding: 48px 0 56px; }
   .hero-grid, .privacy { grid-template-columns: 1fr; gap: 32px; }
   .demo { transform: none; }
-  .features { grid-template-columns: repeat(2, 1fr); }
+  .shot-row, .shot-row:nth-child(even) { grid-template-columns: 1fr; gap: 20px; margin-bottom: 48px; }
+  .shot-row:nth-child(even) .text { order: 0; }
   .cases, .steps { grid-template-columns: 1fr; }
   .nav nav { display: none; }
   .section { padding: 56px 0; }
 }
 @media (max-width: 520px) {
-  .features { grid-template-columns: 1fr; }
   .sub { font-size: 16px; }
 }
 

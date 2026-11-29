@@ -117,22 +117,56 @@
 <section id="features" class="section">
   <div class="wrap">
     <h2>무엇을 검색하나요</h2>
-    <div class="features">
-      <article>
-        <div class="ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></div>
-        <h3>문서 안의 글자</h3>
-        <p>HWP·HWPX·DOCX·XLSX·PPTX·PDF·TXT·CSV. 결과에 "15쪽", "B7 셀", "슬라이드 3"처럼 위치가 나오고, 누르면 한글·워드·엑셀·파워포인트·PDF 문서가 그 쪽·셀·슬라이드로 바로 열리며 찾은 문구가 선택됩니다.</p>
-      </article>
-      <article>
-        <div class="ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg></div>
-        <h3>이미지 속 글자</h3>
-        <p>화면 캡처, 스캔 서류, 사진 속 글자를 읽어 둡니다. 작은 글씨와 세로쓰기도 읽습니다.</p>
-      </article>
-      <article>
-        <div class="ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
-        <h3>메일과 첨부파일</h3>
-        <p>회사 메일(IMAP·POP3)을 연결하면 제목, 보낸 사람, 본문, 첨부 문서 내용까지 검색합니다. 받은편지함·보낸 편지함별로 좁혀 볼 수 있고, 메일은 앱 안에서 바로 보며 첨부 문서도 찾은 쪽으로 바로 열립니다.</p>
-      </article>
+    <p class="lead">실제 FindInside 화면입니다. 찾는 말을 넣으면 파일 이름, 문서 속 문장, 이미지 속 글자, 메일과 첨부파일까지 한 번에 나옵니다.</p>
+    <div class="shots">
+      <div class="shot-row">
+        <div class="text">
+          <h3>파일 이름이 기억나지 않아도</h3>
+          <p>문서 안에 있던 단어 몇 개만 넣으면 그 말이 들어 있는 파일을 모두 찾습니다. 찾은 말은 파일 이름과 내용에 색으로 표시됩니다.</p>
+          <ul><li>HWP·HWPX·DOCX·XLSX·PPTX·PDF·TXT·CSV 문서 속 글자</li><li>관련도순·최신순 정렬, PC 파일·메일 나눠 보기</li><li>새로 만들거나 고친 파일은 저절로 반영</li></ul>
+        </div>
+        <figure class="pic"><img src="shot-search.jpg" width="1200" height="744" alt="FindInside에서 '견적 단가'를 검색한 화면 — 엑셀·한글 파일 속 문장이 색으로 표시된 결과" loading="lazy"></figure>
+      </div>
+      <div class="shot-row">
+        <div class="text">
+          <h3>몇 쪽, 어느 셀인지까지</h3>
+          <p>결과마다 "1쪽", "슬라이드 3", "1구역 4번째 문단"처럼 찾은 위치가 나옵니다. <b>위치 열기</b>를 누르면 한글·워드·엑셀·파워포인트·PDF 프로그램에서 그 쪽·셀·슬라이드로 바로 열리고 찾은 문구가 선택됩니다.</p>
+          <ul><li>문서를 열어 다시 Ctrl+F로 찾을 필요가 없습니다</li><li>프로그램이 없으면 앱 안 미리보기로 보여 줍니다</li></ul>
+        </div>
+        <figure class="pic"><img src="shot-location.jpg" width="1200" height="979" alt="'192.168' 검색 결과 — 한글 문단, 파워포인트 슬라이드, PDF 쪽 번호, 이미지 글자 줄 위치가 표시된 화면" loading="lazy"></figure>
+      </div>
+      <div class="shot-row">
+        <div class="text">
+          <h3>이미지 속 글자</h3>
+          <p>화면 캡처, 스캔 서류, 사진 속 글자를 미리 읽어 둡니다. 그림 파일도 문서처럼 글자로 찾고, 몇 번째 줄에 있는지 보여 줍니다.</p>
+          <ul><li>작은 글씨와 세로쓰기도 읽습니다</li><li>윈도우에 들어 있는 한국어 글자 인식을 써서 PC 안에서만 처리합니다</li></ul>
+        </div>
+        <figure class="pic"><img src="shot-ocr.jpg" width="1082" height="780" alt="'서버 IP' 검색 결과 — 맨 아래 화면캡처 PNG 파일의 이미지 글자 1·2번째 줄에서 찾은 결과" loading="lazy"></figure>
+      </div>
+      <div class="shot-row">
+        <div class="text">
+          <h3>메일과 첨부파일</h3>
+          <p>회사 메일(IMAP·POP3)을 연결하면 제목, 보낸 사람, 본문은 물론 첨부한 한글·PDF·엑셀·이미지 속 글자까지 검색합니다. 어느 첨부파일의 몇 쪽인지도 나옵니다.</p>
+          <ul><li>받은편지함·보낸 편지함별로 좁혀 보기</li><li>메일플러그, 네이버, 다음, Gmail 등 연결</li></ul>
+        </div>
+        <figure class="pic"><img src="shot-mail.jpg" width="1200" height="810" alt="메일 검색 결과 — 첨부된 한글 파일 문단, 이미지 글자, PDF 쪽에서 찾은 메일 목록" loading="lazy"></figure>
+      </div>
+      <div class="shot-row">
+        <div class="text">
+          <h3>메일은 앱 안에서 바로</h3>
+          <p>찾은 메일을 누르면 메일 프로그램을 따로 켜지 않고 앱 안에서 바로 봅니다. 찾은 말이 표시되고, 첨부파일은 그 자리에서 열거나 저장합니다.</p>
+          <ul><li>메일 속 바깥 이미지는 불러오지 않아 열람 여부가 보낸 쪽에 알려지지 않습니다</li></ul>
+        </div>
+        <figure class="pic"><img src="shot-mail-view.jpg" width="1200" height="562" alt="앱 안 메일 보기 창 — 보낸 사람, 첨부 2개(열기·저장), 찾은 말이 표시된 본문" loading="lazy"></figure>
+      </div>
+      <div class="shot-row">
+        <div class="text">
+          <h3>폴더·형식으로 좁혀 찾기</h3>
+          <p>결과가 많으면 <b>상세 조건</b>을 펼쳐 드라이브나 폴더, 파일 형식(hwp, xlsx 등)을 골라 좁힙니다. 엑셀은 어느 시트의 어느 셀인지 줄마다 나옵니다.</p>
+          <ul><li>제외 폴더를 지정해 필요 없는 곳은 빼고 색인</li></ul>
+        </div>
+        <figure class="pic"><img src="shot-filter.jpg" width="1082" height="950" alt="상세 조건을 펼친 검색 화면 — 검색 범위 폴더와 확장자 선택, 엑셀 시트 C2·C3·C4 셀 위치가 표시된 결과" loading="lazy"></figure>
+      </div>
     </div>
     <h3 class="related-title">형식별로 자세히 보기</h3>
     <ul class="related">

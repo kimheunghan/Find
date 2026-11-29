@@ -125,6 +125,8 @@ write(path.join(siteOut, "license.html"), fill(fs.readFileSync(path.join(root, "
 fs.copyFileSync(path.join(root, "web", "site.css"), path.join(siteOut, "site.css"));
 // favicon.ico: 없으면 Netlify가 자기 기본 아이콘을 내줘서 구글 검색 결과에 Netlify 로고가 나온다
 for (const icon of ["icon.png", "icon-48.png", "icon-96.png", "icon-192.png", "favicon.ico"]) fs.copyFileSync(path.join(root, "web", icon), path.join(siteOut, icon));
+// 첫 페이지 "무엇을 검색하나요"의 앱 화면 사진. 하위 폴더에 두면 site-netlify.js가 못 옮기므로 맨 위에 shot-*.jpg로 둔다
+for (const shot of fs.readdirSync(path.join(root, "web")).filter((name) => /^shot-.*\.jpg$/.test(name))) fs.copyFileSync(path.join(root, "web", shot), path.join(siteOut, shot));
 const noticeText = notices();
 write(path.join(legalOut, "THIRD-PARTY-NOTICES.txt"), noticeText);
 write(path.join(siteOut, "third-party-notices.txt"), noticeText);
