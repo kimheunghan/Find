@@ -3,14 +3,33 @@
 // /download/ 는 넘기지 않는다 — 설치 파일은 functions/download가 계속 내주고, Netlify도 netlify.toml 프록시로 여기서 받아 간다.
 // Netlify는 functions/ 폴더를 쓰지 않으므로 이 파일은 netlify.app에 영향이 없다.
 //
-// 단, Netlify가 최신판을 아직 못 올렸으면 넘기지 않고 pages.dev의 새 페이지를 그대로 보여 준다 (2026-11-29, 사장님 결정).
-// Netlify 월 한도로 배포가 멈췄을 때 옛 페이지로 보내지 않으려는 것이다. 두 곳의 latest.json 판 번호가 같아지면
-// 저절로 다시 넘긴다 — 사람이 되돌릴 일이 없다. 페이지 <head>의 canonical은 계속 netlify.app이라 검색 점수는 그대로 모인다.
+// 단, Netlify가 최신판을 아직 못 올렸으면 그동안은 pages.dev가 대표 주소다 (2026-11-29, 사장님 결정 — Netlify 월 한도로 배포 정지).
+//   - 넘기지 않고 pages.dev의 새 페이지를 보여 주며, 페이지 안의 대표 주소(canonical·og·사이트맵·robots·본문 링크)를
+//     findinside.netlify.app → findinside.pages.dev로 바꿔 내보낸다.
+//   - 두 곳의 latest.json 판 번호가 같아지면(Netlify가 다시 올라가면) 저절로 예전처럼 netlify.app으로 301 — 되돌릴 일이 없다.
+//   - 구매(/buy)·키 다시 받기(/license)는 늘 netlify.app으로 보낸다. 라이선스 서버가 netlify.app에서 온 요청만 받기 때문이다.
+const NETLIFY = "findinside.netlify.app";
+const PAGES = "findinside.pages.dev";
+const KEEP_ON_NETLIFY = /^\/(buy|license)(\.html)?\/?$/;
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (url.pathname.startsWith("/download/")) return context.next();
-  if (!(await netlifyUpToDate(context, url))) return context.next();
-  return Response.redirect("https://findinside.netlify.app" + url.pathname + url.search, 301);
+  if (KEEP_ON_NETLIFY.test(url.pathname) || (await netlifyUpToDate(context, url))) {
+    return Response.redirect(`https://${NETLIFY}${url.pathname}${url.search}`, 301);
+  }
+  return withPagesAddress(await context.next());
+}
+
+// 페이지·사이트맵·robots.txt 안의 netlify.app 주소를 pages.dev로 바꾼다 (latest.json 같은 다른 파일은 그대로)
+async function withPagesAddress(response) {
+  const type = response.headers.get("content-type") || "";
+  if (!/text\/html|xml|text\/plain/.test(type)) return response;
+  const text = (await response.text()).split(NETLIFY).join(PAGES);
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  return new Response(text, { status: response.status, statusText: response.statusText, headers });
 }
 
 // pages.dev와 netlify.app의 latest.json 판 번호가 같으면 Netlify도 최신판이다.
@@ -20,7 +39,7 @@ async function netlifyUpToDate(context, url) {
   try {
     const [mine, theirs] = await Promise.all([
       context.env.ASSETS.fetch(new URL("/latest.json", url.origin)),
-      fetch("https://findinside.netlify.app/latest.json", { cf: { cacheTtl: 300, cacheEverything: true } }),
+      fetch(`https://${NETLIFY}/latest.json`, { cf: { cacheTtl: 300, cacheEverything: true } }),
     ]);
     const [a, b] = await Promise.all([versionOf(mine), versionOf(theirs)]);
     return a !== null && a === b;
