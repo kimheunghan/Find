@@ -65,6 +65,8 @@ PowerShell에서 npm을 쓸 때는 먼저 `$env:Path = "C:\Program Files\nodejs;
 
 내려받기 주소는 github.com이 아니라 `findinside.pages.dev/download/Find_Setup_v<버전>.exe`다. 저장소 루트의 `functions/download/[file].js`(Cloudflare Pages 함수)가 GitHub 릴리스 **태그 `v<버전>`**에서 파일을 받아 그대로 넘겨준다 — 그래서 휴대폰 다운로드 목록의 출처가 github.com이 아니라 pages.dev로 찍힌다. **릴리스 태그는 반드시 `v<package.json 버전>`으로 만든다** (다르면 404). Netlify 페이지는 `scripts/site-netlify.js`가 링크를 `findinside.netlify.app/download/…`로 바꾸고, `netlify.toml`의 프록시(status 200)가 pages.dev 함수에서 받아 넘겨준다 — 출처는 각 사이트 자기 주소로 따로 찍힌다.
 
+티스토리 블로그는 **findinside.tistory.com**만 쓴다(옛 hung6789는 안 씀). 글 본문과 올리는 법은 `docs/tistory/README.md`. 글 사진은 `findinside.pages.dev/shot-*.jpg`를 불러 쓰므로 그 파일 이름을 바꾸지 않는다.
+
 판매 페이지의 구매 링크는 모두 새 탭에서 열린다 (`scripts/build-docs.js`의 `newTab`).
 
 `site/`는 Cloudflare Pages(`findinside.pages.dev`)가 저장소를 보고 자동으로 올린다. Netlify(`findinside.netlify.app`)도 저장소를 보고 올리되, `netlify.toml`에 따라 `scripts/site-netlify.js`가 주소를 netlify.app으로 바꾼 복사본을 올린다. **대표 주소는 netlify.app 하나다**: pages.dev의 페이지 요청은 `functions/_middleware.js`가 netlify.app의 같은 주소로 301로 넘긴다 (2026-10-13 결정, `/download/`만 빼고 — 설치 파일은 계속 pages.dev 함수가 내주고 Netlify 프록시도 그걸 쓴다). **단, netlify.app의 `latest.json` 판 번호가 pages.dev와 다르면(Netlify 배포가 밀렸으면) 그동안 pages.dev가 대표 주소가 된다**: 넘기지 않고 새 페이지를 보여 주며, 페이지 안의 netlify.app 주소(canonical·사이트맵·robots·링크)를 pages.dev로 바꿔 내보낸다. `/buy`·`/license`만 계속 netlify.app으로 보낸다(라이선스 서버가 netlify.app 요청만 받음). 판 번호가 같아지면 저절로 원래대로 (2026-11-29, Netlify 크레딧 소진 때문). 그 전부터 (2026-10-10 결정): `<head>`의 `canonical`·`og:url`·`og:image`·구조화 데이터, `sitemap.xml`, `robots.txt`의 주소는 `site/`에서도 netlify.app으로 적는다. 새 안내 페이지를 만들 때도 `<head>` 주소는 netlify.app, 본문 링크·다운로드 링크는 pages.dev로 쓴다(Netlify 복사본에서 바뀜). 푸시하면 1~2분 뒤 반영된다. 사람이 올릴 일은 없다.

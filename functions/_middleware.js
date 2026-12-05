@@ -15,6 +15,8 @@ const KEEP_ON_NETLIFY = /^\/(buy|license)(\.html)?\/?$/;
 export async function onRequest(context) {
   const url = new URL(context.request.url);
   if (url.pathname.startsWith("/download/")) return context.next();
+  // 앱 화면 사진(shot-*.jpg)은 티스토리 글이 이 주소로 불러 쓴다 — 늘 여기서 내준다 (Netlify로 넘기면 그쪽 크레딧이 든다)
+  if (/^\/shot-[\w-]+\.jpg$/.test(url.pathname)) return context.next();
   if (KEEP_ON_NETLIFY.test(url.pathname) || (await netlifyUpToDate(context, url))) {
     return Response.redirect(`https://${NETLIFY}${url.pathname}${url.search}`, 301);
   }

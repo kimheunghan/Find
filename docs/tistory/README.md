@@ -1,4 +1,25 @@
-# 티스토리 글 (hung6789.tistory.com)
+# 티스토리 글
+
+**지금 쓰는 블로그는 findinside.tistory.com 하나다.** 옛 블로그 hung6789.tistory.com은 쓰지 않는다(사장님이 삭제, 2026-12-05). 아래 "옛 블로그" 기록은 참고용.
+
+## findinside.tistory.com 글 6개 (2026-11-29 발행)
+
+| 글 | 주소 | 본문 파일 (사진 넣은 판) |
+|---|---|---|
+| 파일 이름이 기억 안 날 때, '내용'으로 파일 찾는 법 | /entry/find-file-by-content | `findinside/find-file-by-content.html` (사진 5) |
+| 메일 첨부파일 '내용'까지 검색하는 법 | /entry/search-mail-attachment-content | `findinside/search-mail-attachment-content.html` (사진 4) |
+| 한글 파일, 안에 적힌 문장으로 찾기 | /entry/hwp-content-search | `findinside/hwp-content-search.html` (사진 4) |
+| PDF 수백 개, 열어 보지 않고 내용으로 찾기 | /entry/pdf-content-search | `findinside/pdf-content-search.html` (사진 4) |
+| 그 값, 어느 엑셀 어느 셀에 있었지? | /entry/excel-content-search | `findinside/excel-content-search.html` (사진 4) |
+| 캡처해 둔 그 화면, 이미지 속 글자로 찾기 | /entry/image-text-ocr-search | `findinside/image-text-ocr-search.html` (사진 3) |
+
+**사진을 많이 넣은 판 (2026-12-05, 사장님 요청 — 족보 사이트처럼 설명 사이사이 사진)**: 발행된 글 본문을 그대로 가져와, 단락 끝마다 홈페이지의 앱 화면 사진(`https://findinside.pages.dev/shot-*.jpg`, 6장)을 넣었다. 원래 글의 티스토리 사진은 같은 사진이라 pages.dev 주소로 바꿨다(티스토리 사진 주소는 기한이 붙어 있어 그대로 붙여 넣으면 나중에 끊긴다). 사진은 pages.dev가 늘 직접 내준다(`functions/_middleware.js` — Netlify로 넘기지 않음, 그쪽 크레딧이 들지 않게).
+
+**올리는 법 (사장님)**: 티스토리 글 수정 → 오른쪽 위 기본모드를 **HTML**로 → 본문 전체 지우고 파일 내용을 통째로 붙여 넣기 → 저장(제목·태그·주소는 그대로). 사진은 따로 올리지 않는다.
+
+**`shot-*.jpg`를 지우거나 이름을 바꾸면 티스토리 글 사진이 끊긴다.** 사진을 바꿀 때는 같은 이름으로 덮어쓴다.
+
+# 옛 블로그 (hung6789.tistory.com) — 쓰지 않음
 
 HTML 파일은 **그대로 전부** 티스토리 HTML 모드에 붙여 넣는 본문이다 (안내 메모를 파일 안에 넣지 않는다 — 붙여 넣으면 글 원본에 남는다).
 
