@@ -92,6 +92,7 @@
 4. 그 바로 가기로 열면 1.0.9가 열리고, 다시 shell:AppsFolder 방식으로 고쳐짐.
 5. 바로 가기를 지우고 다시 켜면 다시 만들지 않음.
 시험 뒤 시험판·인증서를 지우고 원래 바로 가기를 되돌림. 이 방법으로 다시 시험하려면: `New-SelfSignedCertificate`(CurrentUser\My, 코드 서명) → `.pfx`·`.cer` 내보내기 → electron-builder로 `--config.appx.identityName=kimheunghan.FindInsideTest --config.appx.publisher=CN=FindInsideTest --config.extraMetadata.version=<판>`을 다른 출력 폴더에 빌드 → 서명은 electron-builder에 든 옛 signtool이 이 Windows에서 안 되므로 NuGet `Microsoft.Windows.SDK.BuildTools`의 `bin\10.0.26100.0\x64\signtool.exe sign /fd SHA256 /f test.pfx /p <암호>` → `.cer`를 `Cert:\LocalMachine\TrustedPeople`에 넣기(관리자 확인 창, 사장님이 [예]) → `Add-AppxPackage`. 끝나면 `Remove-AppxPackage`·인증서 지우기(다시 관리자 확인).
+2026-12-11 사장님 지시로 이 PC의 개발자 모드를 켰다(`HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock` `AllowDevelopmentWithoutDevLicense=1`). 이제 서명·인증서 없이 빌드 폴더를 바로 등록해 시험할 수 있다: 시험판을 빌드한 뒤 `win-unpacked` 대신 appx를 풀어 `Add-AppxPackage -Register <푼 폴더>\AppxManifest.xml`.
 
 - **강제 종료에도 파일이 깨지지 않게 저장한다 (2026-12-11, 다음 판부터)**: Store판은 앱이 켜져 있을 때 Store가 새 판을 설치하면 Windows가 앱을 강제로 닫고 다시 켜 주지 않는다(우리의 족보 Store판에서 겪은 일). 전에는 설정·색인·변경분·라이선스·메일 비밀번호 파일을 `fs.writeFile`로 바로 덮어써서, 저장하는 순간에 닫히면 파일이 반쯤 써진 채 남았다 — 설정은 기본값으로 돌아가고 색인은 처음부터 다시 만들어야 한다. 이제 `src/safeWrite.js`의 `writeFileSafe`가 같은 폴더 임시 파일(`<이름>.<pid>-<번호>.tmp`)에 다 쓴 뒤 이름을 바꿔 끼운다(백신이 잡고 있으면 다시 해 보고, 끝내 안 되면 예전처럼 덮어씀). 강제로 닫혀 남은 임시 파일은 앱이 켜질 때 `removeLeftovers`가 지운다. 내용 색인(SQLite)은 스스로 복구되므로 그대로. 비교 시험(300MB 쓰기 도중 강제 종료 10번): 예전 방식은 10번 모두 깨짐, 새 방식은 0번. 실제 Store 업데이트로 닫히는 것은 다음 판을 Store에 낼 때 이 PC(Store판 설치됨)에서 확인한다.
 
