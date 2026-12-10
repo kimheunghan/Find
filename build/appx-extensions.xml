@@ -1,0 +1,5 @@
+<!-- Store판 바탕화면 바로 가기 (우리의 족보 Store판과 같은 방식). build/appxmanifest.xml의 <Extensions> 안에 들어간다.
+     Windows가 설치할 때 만들고, 앱이 켜지면 src/storeShortcut.js가 시작 메뉴와 같은 방식으로 고쳐 쓴다. -->
+        <desktop7:Extension Category="windows.shortcut">
+          <desktop7:Shortcut File="[{Desktop}]\FindInside.lnk" Icon="[{Package}]\assets\FindInside.ico" />
+        </desktop7:Extension>

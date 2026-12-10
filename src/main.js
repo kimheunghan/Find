@@ -451,6 +451,23 @@ app.whenReady().then(async () => {
   createWindow();
   // 새 판 확인: 켜는 속도에 영향이 없게 조금 뒤에 한다
   setTimeout(() => checkForUpdate().catch(() => {}), 10_000);
+  // Store판: 바탕화면 바로 가기를 늘 지금 깔린 판이 열리는 모양으로 맞춘다 (src/storeShortcut.js)
+  if (process.windowsStore) {
+    setTimeout(() => {
+      try {
+        require("./storeShortcut").fixStoreShortcut({
+          shell,
+          exePath: process.execPath,
+          desktopDir: app.getPath("desktop"),
+          dataDir: app.getPath("userData"),
+          localAppData: process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"),
+          windir: process.env.WINDIR
+        });
+      } catch {
+        // 바로 가기를 못 맞춰도 앱은 그대로 쓴다
+      }
+    }, 3_000);
+  }
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

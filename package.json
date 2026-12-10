@@ -7,7 +7,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "check": "node --check src/main.js && node --check src/preload.js && node --check src/indexer.js && node --check src/search.js && node --check src/tokens.js && node --check src/hanja.js && node --check src/ocrLoose.js && node --check src/mail.js && node --check src/imap.js && node --check src/mailWorker.js && node --check src/pop3.js && node --check src/license.js && node --check src/updater.js && node --check src/safeWrite.js && node --check src/extract.js && node --check src/ocr.js && node --check src/contentIndex.js && node --check src/contentWorker.js && node --check src/openAt.js && node --check src/searchWorker.js && node --check src/contentSearchWorker.js && node --check src/fuzzy.js && node --check src/renderer/highlight.js && node --check src/renderer/renderer.js",
+    "check": "node --check src/main.js && node --check src/preload.js && node --check src/indexer.js && node --check src/search.js && node --check src/tokens.js && node --check src/hanja.js && node --check src/ocrLoose.js && node --check src/mail.js && node --check src/imap.js && node --check src/mailWorker.js && node --check src/pop3.js && node --check src/license.js && node --check src/updater.js && node --check src/safeWrite.js && node --check src/storeShortcut.js && node --check src/extract.js && node --check src/ocr.js && node --check src/contentIndex.js && node --check src/contentWorker.js && node --check src/openAt.js && node --check src/searchWorker.js && node --check src/contentSearchWorker.js && node --check src/fuzzy.js && node --check src/renderer/highlight.js && node --check src/renderer/renderer.js",
     "setup:ocr": "powershell -ExecutionPolicy Bypass -File scripts/setup-ocr.ps1",
     "qa:ocr": "node scripts/qa-ocr.js",
     "dist": "node scripts/dist.js",
@@ -74,6 +74,9 @@
     },
     "appx": {
       "applicationId": "FindInside",
+      "customManifestPath": "appxmanifest.xml",
+      "customExtensionsPath": "build/appx-extensions.xml",
+      "maxVersionTested": "10.0.26100.0",
       "displayName": "FindInside",
       "backgroundColor": "transparent",
       "languages": [
