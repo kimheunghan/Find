@@ -18,6 +18,8 @@ const { openContentIndex, contentStats } = require("./contentIndex");
 const { SUPPORTED_EXTENSIONS, IMAGE_EXTENSIONS, MAIL_EXTENSIONS, decodeText } = require("./extract");
 const { openAt, warmHwp, stopHwp } = require("./openAt");
 const { pathToFileURL } = require("node:url");
+// 설정·색인·라이선스·메일 비밀번호는 강제 종료에도 깨지지 않게 임시 파일에 쓴 뒤 바꿔 끼운다
+const { writeFileSafe, removeLeftovers } = require("./safeWrite");
 
 let window;
 let contentDb;
@@ -109,7 +111,7 @@ async function loadSettings() {
 
 async function saveSettings() {
   await fs.mkdir(app.getPath("userData"), { recursive: true });
-  await fs.writeFile(settingsFile(), JSON.stringify(settings), "utf8");
+  await writeFileSafe(settingsFile(), JSON.stringify(settings), "utf8");
 }
 
 function aboutText() {
@@ -153,7 +155,7 @@ async function saveLicense() {
   for (const file of licenseFiles()) {
     try {
       await fs.mkdir(path.dirname(file), { recursive: true });
-      await fs.writeFile(file, data);
+      await writeFileSafe(file, data);
     } catch {
       // 한 곳에 못 써도 다른 곳에 남는다
     }
@@ -424,6 +426,8 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   await fs.mkdir(app.getPath("userData"), { recursive: true });
+  // 지난번에 저장하다 강제로 닫혀 남은 임시 파일 지우기
+  for (const dir of new Set([app.getPath("userData"), ...licenseFiles().map((file) => path.dirname(file))])) await removeLeftovers(dir);
   contentDb = openContentIndex(contentDbPath(), { migrate: false });
   await loadLicense();
   const savedSettings = await loadSettings();
@@ -581,7 +585,7 @@ async function savePassword(accountId, password) {
   if (!safeStorage.isEncryptionAvailable()) throw new Error("이 PC에서는 비밀번호를 암호화해 저장할 수 없습니다");
   const secrets = await readSecrets();
   secrets[accountId] = safeStorage.encryptString(password).toString("base64");
-  await fs.writeFile(secretsFile(), JSON.stringify(secrets), "utf8");
+  await writeFileSafe(secretsFile(), JSON.stringify(secrets), "utf8");
 }
 
 async function loadPassword(accountId) {
@@ -681,7 +685,7 @@ ipcMain.handle("mail:remove", async (_, accountId) => {
   await saveSettings();
   const secrets = await readSecrets();
   delete secrets[accountId];
-  await fs.writeFile(secretsFile(), JSON.stringify(secrets), "utf8");
+  await writeFileSafe(secretsFile(), JSON.stringify(secrets), "utf8");
   if (account) await askMailWorker("remove", { account }).catch(() => {});
   await askSearchWorker("reloadMail").catch(() => {});
   return true;
@@ -972,7 +976,7 @@ function shouldWatch(target) {
 function saveDeltaLater() {
   deltaSaveTimer ||= setTimeout(() => {
     deltaSaveTimer = null;
-    fs.writeFile(deltaFile(), JSON.stringify({ added: [...delta.added.values()], removed: [...delta.removed] }), "utf8").catch(() => {});
+    writeFileSafe(deltaFile(), JSON.stringify({ added: [...delta.added.values()], removed: [...delta.removed] }), "utf8").catch(() => {});
   }, 30_000);
 }
 
@@ -1083,7 +1087,7 @@ async function rebuildIndex() {
     onProgress: (progress) => sendToWindow("index:progress", progress)
   });
   // 색인 파일에는 예전 버전과 호환되도록 설정도 함께 적는다. 전체 색인이 변경분을 모두 담으므로 변경분은 비운다.
-  await fs.writeFile(indexFile(), JSON.stringify({ ...settings, ...result }), "utf8");
+  await writeFileSafe(indexFile(), JSON.stringify({ ...settings, ...result }), "utf8");
   delta = { added: new Map(), removed: new Set() };
   await fs.rm(deltaFile(), { force: true });
   const targets = { documents: contentTargets(result.entries, "documents"), images: contentTargets(result.entries, "images") };
