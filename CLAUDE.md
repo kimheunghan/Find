@@ -41,7 +41,7 @@ PowerShell에서 npm을 쓸 때는 먼저 `$env:Path = "C:\Program Files\nodejs;
 4. 커밋·푸시한 뒤 GitHub 릴리스에 **두 파일을 다 올린다**:
    ```
    & "C:\Program Files\GitHub CLI\gh.exe" release create v<버전> `
-     "D:\Find\release\Find_Setup_v<버전>.exe" "D:\Find\release\Find_Setup.exe" `
+     "release\Find_Setup_v<버전>.exe" "release\Find_Setup.exe" `
      -R kimheunghan/findinside-download --title "FindInside <버전>" --notes "바뀐 점"
    ```
    올린 뒤 `gh api repos/kimheunghan/findinside-download/releases/latest --jq .tag_name`으로 확인한다.
