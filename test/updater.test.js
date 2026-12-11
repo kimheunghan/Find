@@ -100,3 +100,14 @@ test("하루에 한 번: 이 PC 날짜", () => {
   assert.equal(updater.localDay(new Date(2026, 10, 27, 23, 59)), "2026-11-27");
   assert.equal(updater.localDay(new Date(2026, 0, 5)), "2026-01-05");
 });
+
+test("설치 맡기기 글: 앱이 닫히길 기다리고, 실패하면 다시 해 보고, 끝나면 앱을 다시 켠다", () => {
+  const script = updater.installerScript({ file: "C:\\Temp\\FindInside-update\\Find_Setup_v1.0.9.exe", exe: "C:\\Users\\김\\AppData\\Local\\Programs\\FindInside\\FindInside.exe", pid: 1234, tempDir: "C:\\Temp\\FindInside-update" });
+  assert.match(script, /Wait-Process -Id 1234 -Timeout 60/);
+  assert.match(script, /Start-Process -FilePath 'C:\\Temp\\FindInside-update\\Find_Setup_v1\.0\.9\.exe' -ArgumentList '--updated','\/S' -Wait/);
+  assert.match(script, /\$try -le 5/);
+  assert.ok(script.trim().split("\r\n").some((line) => line === "Start-Process -FilePath 'C:\\Users\\김\\AppData\\Local\\Programs\\FindInside\\FindInside.exe'"));
+  assert.doesNotMatch(script, /--force-run/);
+  // 작은따옴표가 든 경로도 깨지지 않게
+  assert.match(updater.installerScript({ file: "C:\\a'b.exe", exe: "x", pid: 1, tempDir: "t" }), /'C:\\a''b\.exe'/);
+});

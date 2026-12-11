@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 
 const INFO_URL = "https://findinside.netlify.app/latest.json";
 // 설치 파일은 이 주소에서만 받는다 (pages.dev 함수가 GitHub 릴리스에서 받아 넘겨주고, netlify.app은 그것을 프록시한다)
@@ -119,10 +119,61 @@ async function download({ fetch, info, dir, allowed = ALLOWED_DOWNLOADS, onProgr
   }
 }
 
-// 설치 파일을 설치 창 없이 실행한다. 앱이 닫힌 뒤 같은 폴더에 덮어 깔고, 다 깔면 앱을 다시 켠다.
-// (electron-builder 설치 파일: /S 조용히, --updated 업데이트로 알아봄(바로 가기 그대로), --force-run 끝나면 앱 켜기)
-function runInstaller(file) {
-  spawn(file, ["--updated", "/S", "--force-run"], { detached: true, stdio: "ignore" }).unref();
+// 설치를 맡을 PowerShell 글 (창 없이 돈다). 앱이 닫히기를 기다렸다가 설치 파일을 창 없이 실행하고,
+// 설치가 끝나면 앱을 다시 켠다. 단계마다 tempDir\update.log에 적는다.
+// 처음(1.0.7)에는 앱이 설치 파일을 바로 실행하고 설치 파일의 --force-run으로 다시 켜게 했는데, 2026-12-11 이 PC에서
+//  - 내려받기 직후 설치 파일 실행이 실패해(백신이 막 받은 파일을 검사하는 중으로 추정) 앱이 닫히지도 설치되지도 않았고,
+//  - 설치가 된 때에도 --force-run이 앱을 다시 켜지 않았다.
+// 그래서 실행에 실패하면 3초 뒤 다시(모두 다섯 번) 해 보고, 다시 켜기도 이 글이 직접 한다.
+// (electron-builder 설치 파일: /S 조용히, --updated 업데이트로 알아봄(바로 가기 그대로))
+function installerScript({ file, exe, pid, tempDir }) {
+  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  return [
+    `$log = ${q(path.join(tempDir, "update.log"))}`,
+    "function Write-Step($text) { Add-Content -LiteralPath $log -Value ((Get-Date -Format 's') + ' ' + $text) -Encoding UTF8 }",
+    "Write-Step '시작'",
+    // 앱이 닫히기를 1분까지 기다린다. 그래도 남아 있으면 끝낸다 (설정·색인은 강제 종료에도 안전하게 저장됨, safeWrite.js)
+    `Wait-Process -Id ${Number(pid)} -Timeout 60 -ErrorAction SilentlyContinue`,
+    `Get-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue`,
+    "$done = $false",
+    "for ($try = 1; $try -le 5 -and -not $done; $try++) {",
+    `  try { $p = Start-Process -FilePath ${q(file)} -ArgumentList '--updated','/S' -Wait -PassThru -ErrorAction Stop; Write-Step ('설치 끝 ' + $p.ExitCode); $done = $true }`,
+    "  catch { Write-Step ('설치 파일 실행 실패 ' + $try + ': ' + $_); Start-Sleep -Seconds 3 }",
+    "}",
+    `Start-Process -FilePath ${q(exe)}`,
+    "Write-Step '앱 다시 켬'"
+  ].join("\r\n");
+}
+
+// 위 글을 창 없이 따로 돌린다. 앱은 이것을 부른 뒤 스스로 닫는다. 실패하면 예외를 던진다(앱은 닫지 않는다).
+// 앱이 직접 띄운 프로그램은 앱이 닫힐 때 함께 끝나 버릴 수 있다(2026-12-11 이 PC: 앱이 작업 개체(job)에 묶여 있으면
+// 띄운 PowerShell이 시작하자마자 끝남). 그래서 Windows의 WMI(Win32_Process.Create)에 맡겨 앱과 상관없는
+// 프로그램으로 띄운다. WMI를 못 쓰면(회사 PC 등) 예전처럼 직접 띄운다.
+function runInstaller({ file, exe, pid, tempDir }) {
+  fs.mkdirSync(tempDir, { recursive: true });
+  const script = path.join(tempDir, "install-update.ps1");
+  // Windows PowerShell 5.1이 한글 경로를 읽게 BOM을 붙인다
+  fs.writeFileSync(script, `﻿${installerScript({ file, exe, pid, tempDir })}`, "utf8");
+  if (launchOutside(`powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}"`)) return;
+  const child = spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script], { detached: true, stdio: "ignore", windowsHide: true });
+  child.on("error", () => {}); // 늦게 오는 실행 오류로 앱 전체가 오류 창을 띄우지 않게
+  child.unref();
+}
+
+// WMI로 명령을 앱 밖에서(창 없이) 실행한다. 됐으면 true
+function launchOutside(commandLine) {
+  const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  const ps = [
+    "$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }",
+    `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${q(commandLine)}; ProcessStartupInformation = $startup }`,
+    "exit [int]$r.ReturnValue"
+  ].join("; ");
+  try {
+    const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps], { windowsHide: true, timeout: 30_000 });
+    return result.status === 0;
+  } catch {
+    return false;
+  }
 }
 
 // 개인용 설치판: 앱이 닫히기를 기다렸다가 소스 폴더에서 install-mine.js를 다시 돌리고 앱을 켠다.
@@ -156,4 +207,4 @@ function installKind({ isPackaged, windowsStore, exePath, productName = "FindIns
   return null;
 }
 
-module.exports = { INFO_URL, ALLOWED_DOWNLOADS, PERSONAL_MARK, sources, compareVersions, isAllowedUrl, parseInfo, localDay, readJson, fetchInfo, sha256File, download, runInstaller, runPersonalUpdate, installKind };
+module.exports = { INFO_URL, ALLOWED_DOWNLOADS, PERSONAL_MARK, sources, compareVersions, isAllowedUrl, parseInfo, localDay, readJson, fetchInfo, sha256File, download, installerScript, runInstaller, runPersonalUpdate, installKind };

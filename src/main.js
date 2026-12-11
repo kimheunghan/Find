@@ -526,16 +526,34 @@ async function checkForUpdate() {
     return;
   }
 
-  const file = await updater.download({
-    fetch: net.fetch,
-    info,
-    dir: tempDir,
-    allowed,
-    onProgress: (ratio) => { if (window && !window.isDestroyed()) window.setProgressBar(ratio); }
-  });
-  if (window && !window.isDestroyed()) window.setProgressBar(-1);
-  if (!file) return; // 받기 실패·확인값 다름: 깔지 않고 지금 판을 쓴다
-  updater.runInstaller(file);
+  // 받는 동안(30초~1분) 아무것도 안 보이면 멈춘 줄 알므로 창 제목과 작업 표시줄에 진행을 보여 준다
+  const title = window.getTitle();
+  const showProgress = (ratio) => {
+    if (!window || window.isDestroyed()) return;
+    window.setProgressBar(ratio);
+    window.setTitle(`${title} — 새 버전을 내려받는 중입니다 ${Math.round(ratio * 100)}%`);
+  };
+  showProgress(0);
+  const file = await updater.download({ fetch: net.fetch, info, dir: tempDir, allowed, onProgress: showProgress });
+  if (window && !window.isDestroyed()) {
+    window.setProgressBar(-1);
+    window.setTitle(title);
+  }
+  // 손님이 [지금 업데이트]를 눌렀으므로, 안 되면 말없이 넘기지 않고 알린다 (지금 판은 그대로 쓸 수 있다)
+  const tellFailure = (detail) => {
+    if (!window || window.isDestroyed()) return;
+    dialog.showMessageBox(window, { type: "warning", title: "FindInside 업데이트", message: "업데이트하지 못했습니다.", detail, buttons: ["확인"], noLink: true });
+  };
+  if (!file) {
+    tellFailure("새 버전을 내려받지 못했습니다. 인터넷 연결을 확인한 후 다시 시도해 주십시오. 현재 버전은 그대로 사용할 수 있으며, 내일 다시 알려 드립니다.");
+    return;
+  }
+  try {
+    updater.runInstaller({ file, exe: process.execPath, pid: process.pid, tempDir });
+  } catch {
+    tellFailure(`설치를 시작하지 못했습니다. 홈페이지(${product.website || "findinside.netlify.app"})에서 설치 파일을 내려받아 설치해 주십시오. 현재 버전은 그대로 사용할 수 있습니다.`);
+    return;
+  }
   app.quit();
 }
 
