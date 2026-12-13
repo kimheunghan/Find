@@ -162,6 +162,23 @@ header { max-width: 900px; margin: 0 auto; }
 .licenseSummary { margin: 6px 0 4px; color: #c3cdf0; font-size: 14px; line-height: 1.6; }
 .licenseDialog input[name="key"] { font-family: Consolas, monospace; }
 .licenseDialog .mailButtons button { width: auto; margin: 0; }
+/* 업데이트 창 */
+.updateDialog form { position: relative; }
+.updateDialog .dialogX { position: absolute; top: 10px; right: 12px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; color: #aeb8ce; background: transparent; font-size: 20px; line-height: 30px; cursor: pointer; }
+.updateDialog .dialogX:hover { color: #fff; background: #243049; }
+.updateDialog .dialogX[hidden] { display: none; }
+.updateHeadline { margin: 10px 0 6px; color: #eef2ff; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.updateText { margin: 6px 0; color: #c3cdf0; font-size: 13px; line-height: 1.6; white-space: pre-line; }
+.updateStep { margin: 12px 0; }
+.updateStepHead { display: flex; justify-content: space-between; margin-bottom: 6px; color: #c3cdf0; font-size: 13px; }
+.updateBar { position: relative; height: 8px; overflow: hidden; border-radius: 4px; background: #1d2740; }
+.updateBar i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; background: #5b7cfa; transition: width .3s; }
+.updateBar.busy i { width: 30%; animation: updateBusy 1.4s ease-in-out infinite; }
+.updateBar.done i { width: 100%; background: #3fb27f; }
+@keyframes updateBusy { from { left: -30%; } to { left: 100%; } }
+#updateSteps[hidden] { display: none; }
+.updateDialog .mailButtons button { width: auto; margin: 0; }
+.updateDialog .mailButtons button[hidden] { display: none; }
 /* 보기 창: 텍스트 미리보기·메일 보기 */
 .viewerDialog { width: 860px; }
 .viewerDialog form { max-height: min(820px, calc(100vh - 48px)); }

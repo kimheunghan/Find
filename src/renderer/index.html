@@ -197,6 +197,41 @@
       </form>
     </dialog>
 
+    <!-- 업데이트 창: 새 버전 알림 → [지금 업데이트] 뒤에는 화면을 덮고 ① 다운로드 ② 설치 진행을 보여 준다 -->
+    <dialog id="updateDialog" class="mailDialog updateDialog">
+      <form method="dialog">
+        <button type="button" id="updateX" class="dialogX" aria-label="닫기" title="닫기">×</button>
+        <div class="mailBody">
+          <h3>FindInside 업데이트</h3>
+          <div id="updateAsk">
+            <p id="updateHeadline" class="updateHeadline"></p>
+            <p id="updateNotes" class="updateText"></p>
+            <p id="updateCurrent" class="updateText"></p>
+            <p id="updateHow" class="filterHelp"></p>
+          </div>
+          <div id="updateRun" hidden>
+            <p id="updateRunTitle" class="updateHeadline"></p>
+            <div id="updateSteps">
+              <div class="updateStep" id="updateStepDownload">
+                <div class="updateStepHead"><span id="updateStepDownloadName">① 다운로드</span><span id="updateStepDownloadText"></span></div>
+                <div class="updateBar"><i></i></div>
+              </div>
+              <div class="updateStep" id="updateStepInstall">
+                <div class="updateStepHead"><span>② 설치</span><span id="updateStepInstallText"></span></div>
+                <div class="updateBar"><i></i></div>
+              </div>
+            </div>
+            <p id="updateRunMessage" class="filterHelp"></p>
+          </div>
+        </div>
+        <div class="mailButtons">
+          <button type="button" id="updateLater" class="secondary">나중에</button>
+          <button type="button" id="updateNow" class="primary">지금 업데이트</button>
+          <button type="button" id="updateClose" class="primary" hidden>닫기</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- 보기 창: 텍스트 미리보기(일치한 줄로 이동)와 메일 보기 -->
     <dialog id="viewerDialog" class="mailDialog viewerDialog">
       <form method="dialog">

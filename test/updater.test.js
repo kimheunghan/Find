@@ -101,13 +101,59 @@ test("하루에 한 번: 이 PC 날짜", () => {
   assert.equal(updater.localDay(new Date(2026, 0, 5)), "2026-01-05");
 });
 
-test("설치 맡기기 글: 앱이 닫히길 기다리고, 실패하면 다시 해 보고, 끝나면 앱을 다시 켠다", () => {
-  const script = updater.installerScript({ file: "C:\\Temp\\FindInside-update\\Find_Setup_v1.0.9.exe", exe: "C:\\Users\\김\\AppData\\Local\\Programs\\FindInside\\FindInside.exe", pid: 1234, tempDir: "C:\\Temp\\FindInside-update" });
-  assert.match(script, /Wait-Process -Id 1234 -Timeout 60/);
-  assert.match(script, /Start-Process -FilePath 'C:\\Temp\\FindInside-update\\Find_Setup_v1\.0\.9\.exe' -ArgumentList '--updated','\/S' -Wait/);
-  assert.match(script, /\$try -le 5/);
-  assert.ok(script.trim().split("\r\n").some((line) => line === "Start-Process -FilePath 'C:\\Users\\김\\AppData\\Local\\Programs\\FindInside\\FindInside.exe'"));
+test("설치 맡기기 글: 진행 창을 띄우고, 앱이 닫히길 기다려 설치하고, 실패하면 다시 해 보고, 끝나면 앱을 다시 켠다", () => {
+  const script = updater.installerScript({ file: "C:\\Temp\\FindInside-update\\Find_Setup_v1.0.9.exe", exe: "C:\\Users\\김\\AppData\\Local\\Programs\\FindInside\\FindInside.exe", pid: 1234, tempDir: "C:\\Temp\\FindInside-update", ready: "C:\\Temp\\FindInside-update\\window-ready" });
+  assert.match(script, /\$appPid = 1234/);
+  assert.match(script, /\$setup = 'C:\\Temp\\FindInside-update\\Find_Setup_v1\.0\.9\.exe'/);
+  assert.match(script, /Start-Process -FilePath \$setup -ArgumentList '--updated','\/S'/);
+  assert.match(script, /\$script:tries -ge 5/);
+  assert.match(script, /\$exe = 'C:\\Users\\김\\AppData\\Local\\Programs\\FindInside\\FindInside\.exe'/);
+  assert.match(script, /Start-Process -FilePath \$exe/);
+  assert.match(script, /\$ready = 'C:\\Temp\\FindInside-update\\window-ready'/);
+  assert.match(script, /ControlBox = \$false/); // 진행 중에는 닫기 단추 없음
+  assert.match(script, /FindInside를 다시 여는 중입니다/);
+  assert.match(script, /업데이트가 끝나지 않았습니다/);
   assert.doesNotMatch(script, /--force-run/);
   // 작은따옴표가 든 경로도 깨지지 않게
   assert.match(updater.installerScript({ file: "C:\\a'b.exe", exe: "x", pid: 1, tempDir: "t" }), /'C:\\a''b\.exe'/);
+});
+
+test("받기에 실패하면 잠시 뒤 다시 받는다(모두 세 번)", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "findinside-retry-"));
+  try {
+    const body = Buffer.from("새 설치 파일");
+    const sha256 = crypto.createHash("sha256").update(body).digest("hex");
+    let calls = 0;
+    // 처음 두 번은 옛 파일(확인값이 다름), 세 번째에 새 파일
+    const serve = async () => {
+      calls++;
+      return new Response(calls < 3 ? Buffer.from("옛 파일") : body, { status: 200 });
+    };
+    const retries = [];
+    const file = await updater.downloadWithRetry({ fetch: serve, info: { ...good, sha256 }, dir, waitMs: 1, onRetry: (n) => retries.push(n) });
+    assert.equal(calls, 3);
+    assert.deepEqual(retries, [1, 2]);
+    assert.deepEqual(fs.readFileSync(file), body);
+
+    calls = 0;
+    const never = async () => { calls++; throw new TypeError("fetch failed"); };
+    assert.equal(await updater.downloadWithRetry({ fetch: never, info: { ...good, sha256 }, dir, waitMs: 1 }), null);
+    assert.equal(calls, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("Store 답 읽기와 다시 열기 글", () => {
+  assert.deepEqual(updater.parseStoreOutput("UPDATES 1\r\nSILENT True\r\nSTATE 3\r\n"), { updates: 1, silent: true, state: 3, error: null });
+  assert.deepEqual(updater.parseStoreOutput("ERROR 패키지 신원이 없습니다"), { updates: 0, silent: false, state: null, error: "패키지 신원이 없습니다" });
+  // 판 번호는 읽지 않는다(우리의 족보에서 판 번호를 읽다 오류가 나 창이 안 뜬 적이 있음)
+  assert.doesNotMatch(updater.storeScript("check"), /\.Package\.Id\.Version/);
+  assert.doesNotMatch(updater.storeScript("check"), /TrySilentDownload/);
+  assert.match(updater.storeScript("install"), /TrySilentDownloadAndInstallStorePackageUpdatesAsync/);
+  const script = updater.relaunchScript({ family: "kimheunghan.FindInside_e0edtm1ypyj4j", oldVersion: "1.0.8.0", pid: 42, folder: "C:\\L" });
+  assert.match(script, /\$pfn = 'kimheunghan\.FindInside_e0edtm1ypyj4j'; \$old = '1\.0\.8\.0'; \$appPid = 42/);
+  assert.match(script, /shell:AppsFolder/);
+  assert.match(script, /closed-by-user/);
+  assert.match(script, /schtasks\.exe \/Delete \/TN FindInsideRelaunchAfterUpdate \/F/);
 });

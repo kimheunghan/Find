@@ -1577,3 +1577,97 @@ window.findInside.onIndexChanged((change) => {
   setFilterPanelOpen(loadFilterPanelOpen());
   renderResults([]);
 })();
+
+// ---- 업데이트 창 (2026-12-13, 우리의 족보와 같은 방식) ----
+// 새 버전을 알리고, [지금 업데이트] 뒤에는 화면을 덮은 채 ① 다운로드 ② 설치 진행을 보여 준다.
+// 진행 중에는 다른 단추와 Esc, ×를 막는다. 닫을 수 있을 때(묻는 중, 실패 안내)만 ×가 보인다.
+(() => {
+  const dialog = document.querySelector("#updateDialog");
+  const $ = (id) => document.querySelector(id);
+  let mode = "ask"; // ask(묻는 중) | run(진행 중) | failed(안내)
+  let store = false;
+
+  const setStep = (id, { text = "", percent = null, busy = false, done = false } = {}) => {
+    $(`${id}Text`).textContent = text;
+    const bar = $(`${id}`).querySelector(".updateBar");
+    bar.classList.toggle("busy", busy);
+    bar.classList.toggle("done", done);
+    bar.querySelector("i").style.width = busy ? "" : done ? "100%" : `${Math.max(0, Math.min(100, percent || 0))}%`;
+  };
+  const setMode = (next) => {
+    mode = next;
+    $("#updateAsk").hidden = next !== "ask";
+    $("#updateRun").hidden = next === "ask";
+    $("#updateX").hidden = next === "run";
+    $("#updateLater").hidden = next !== "ask";
+    $("#updateNow").hidden = next !== "ask";
+    $("#updateClose").hidden = next !== "failed";
+  };
+
+  window.findInside.onUpdateOffer((offer) => {
+    store = Boolean(offer.store);
+    $("#updateHeadline").textContent = offer.version ? `새 버전(${offer.version})이 출시되었습니다.` : "새 버전이 출시되었습니다.";
+    $("#updateNotes").textContent = offer.notes ? `변경 사항: ${offer.notes}` : "";
+    $("#updateNotes").hidden = !offer.notes;
+    $("#updateCurrent").textContent = `현재 버전: ${offer.current}`;
+    $("#updateHow").textContent = store
+      ? "[지금 업데이트]를 선택하면 Microsoft Store에서 새 버전을 받아 설치합니다. 설치가 끝나면 FindInside가 잠시 닫혔다가 새 버전으로 다시 열립니다. 설정, 색인, 라이선스 정보는 그대로 유지됩니다."
+      : "[지금 업데이트]를 선택하면 새 버전을 내려받아 설치한 후 FindInside를 다시 실행합니다. 설정, 색인, 라이선스 정보는 그대로 유지됩니다.";
+    setMode("ask");
+    if (!dialog.open) dialog.showModal();
+  });
+
+  const later = () => {
+    window.findInside.laterUpdate();
+    dialog.close();
+  };
+  $("#updateLater").addEventListener("click", later);
+  $("#updateClose").addEventListener("click", () => dialog.close());
+  $("#updateX").addEventListener("click", () => (mode === "ask" ? later() : mode === "failed" && dialog.close()));
+  // Esc: 진행 중에는 막고, 묻는 중이면 [나중에]와 같다
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (mode === "ask") later();
+    else if (mode === "failed") dialog.close();
+  });
+
+  $("#updateNow").addEventListener("click", () => {
+    setMode("run");
+    $("#updateSteps").hidden = false;
+    $("#updateStepDownloadName").textContent = store ? "① 다운로드 (Microsoft Store)" : "① 다운로드";
+    $("#updateRunTitle").textContent = "새 버전을 설치하고 있습니다.";
+    $("#updateRunMessage").textContent = store
+      ? "받기와 설치가 끝나면 FindInside가 잠시 닫혔다가 새 버전으로 다시 열립니다. 이 창을 닫지 마십시오."
+      : "받기가 끝나면 설치 창이 뜨고 이 창은 닫힙니다. 설치가 끝나면(약 1분) 새 버전으로 다시 열립니다.";
+    setStep("#updateStepDownload", { text: "0%", percent: 0 });
+    setStep("#updateStepInstall", { text: "대기" });
+    window.findInside.startUpdate();
+  });
+
+  window.findInside.onUpdateProgress((p) => {
+    if (!dialog.open) return;
+    if (p.step === "failed") {
+      setMode("failed");
+      $("#updateSteps").hidden = true; // 막대가 남아 있으면 아직 받는 중으로 보인다
+      $("#updateRunTitle").textContent = p.title || "지금은 업데이트할 수 없습니다";
+      $("#updateRunMessage").textContent = p.message || "";
+      return;
+    }
+    if (p.step === "download") setStep("#updateStepDownload", { text: `${p.percent || 0}%`, percent: p.percent });
+    else if (p.step === "check") setStep("#updateStepDownload", { text: "확인 중", percent: 100 });
+    else if (p.step === "install") {
+      setStep("#updateStepDownload", { text: "완료", done: true });
+      setStep("#updateStepInstall", { text: p.percent == null ? "진행 중" : "시작", busy: true });
+    } else if (p.step === "store") {
+      setStep("#updateStepDownload", { text: "받는 중", busy: true });
+      setStep("#updateStepInstall", { text: "대기" });
+    } else if (p.step === "store-done") {
+      setStep("#updateStepDownload", { text: "완료", done: true });
+      setStep("#updateStepInstall", { text: "완료", done: true });
+      $("#updateRunTitle").textContent = "새 버전을 설치했습니다.";
+      $("#updateRunMessage").textContent = "잠시 뒤 FindInside가 닫히고 새 버전으로 다시 열립니다.";
+      return;
+    }
+    if (p.message) $("#updateRunMessage").textContent = p.message;
+  });
+})();

@@ -479,12 +479,130 @@ app.whenReady().then(async () => {
 // 인터넷이 안 되거나 받기에 실패하면 아무 말 없이 지금 판을 쓴다. 설정·색인·라이선스는 설치 폴더 밖(%APPDATA%)이라 그대로 남는다.
 const updater = require("./updater");
 
+// 지금 알린 업데이트 ({ kind: "installer"|"personal"|"store", info, mark, tempDir, allowed }), 진행 중인지
+let updateOffer = null;
+let updateRunning = false;
+// Store판 [지금 업데이트] 뒤 "다시 열기" 작업을 맡겼는지 (손님이 그냥 닫으면 표시를 남긴다)
+let storeRelaunchFamily = null;
+
+// 화면에 업데이트 창을 띄운다 (src/renderer: 업데이트 창)
+function offerUpdate(offer) {
+  if (!window || window.isDestroyed()) return;
+  updateOffer = offer;
+  const send = () => {
+    if (!window || window.isDestroyed()) return;
+    window.webContents.send("update:offer", {
+      store: offer.kind === "store",
+      version: offer.info?.version || "",
+      notes: offer.info?.notes || "",
+      current: app.getVersion()
+    });
+  };
+  if (window.webContents.isLoading()) window.webContents.once("did-finish-load", send);
+  else send();
+}
+
+function sendUpdateProgress(progress) {
+  if (window && !window.isDestroyed()) window.webContents.send("update:progress", progress);
+}
+
+const RETRY_MESSAGE = "잠시 뒤 다시 [지금 업데이트]를 눌러 주십시오. 지금 쓰시는 버전은 그대로 쓰실 수 있습니다.";
+
+ipcMain.handle("update:start", async () => {
+  if (!updateOffer || updateRunning) return;
+  updateRunning = true;
+  try {
+    if (updateOffer.kind === "store") await runStoreUpdate();
+    else if (updateOffer.kind === "personal") await runPersonalUpdateNow();
+    else await runInstallerUpdate();
+  } finally {
+    updateRunning = false;
+  }
+});
+
+// [나중에]: 설치 파일판은 오늘은 다시 묻지 않는다(이미 오늘 물은 것으로 적어 둠). Store판은 다음에 앱을 열 때 다시 묻는다.
+ipcMain.handle("update:later", () => {
+  updateOffer = null;
+});
+
+async function runPersonalUpdateNow() {
+  const { mark, tempDir } = updateOffer;
+  sendUpdateProgress({ step: "install", percent: null, message: "개인용 FindInside를 새 버전으로 다시 만듭니다. 1~2분 걸립니다." });
+  updater.runPersonalUpdate({ mark, exe: process.execPath, pid: process.pid, tempDir });
+  setTimeout(() => app.quit(), 1_500);
+}
+
+// 설치 파일판: ① 받기(끊기거나 확인값이 다르면 5초 뒤 다시, 모두 세 번) → ② 진행 창을 띄운 뒤 앱을 닫고 설치
+async function runInstallerUpdate() {
+  const { info, tempDir, allowed } = updateOffer;
+  const showBar = (ratio) => window && !window.isDestroyed() && window.setProgressBar(ratio);
+  sendUpdateProgress({ step: "download", percent: 0 });
+  showBar(0);
+  const file = await updater.downloadWithRetry({
+    fetch: net.fetch,
+    info,
+    dir: tempDir,
+    allowed,
+    onProgress: (ratio) => {
+      showBar(ratio);
+      sendUpdateProgress({ step: "download", percent: Math.round(ratio * 100) });
+    },
+    onCheck: () => sendUpdateProgress({ step: "check" }),
+    onRetry: () => sendUpdateProgress({ step: "download", percent: 0, message: "다시 받는 중입니다." })
+  });
+  showBar(-1);
+  if (!file) {
+    sendUpdateProgress({ step: "failed", title: "지금은 업데이트할 수 없습니다", message: RETRY_MESSAGE });
+    return;
+  }
+  sendUpdateProgress({ step: "install", percent: 0, message: "설치 창을 띄우는 중입니다. 설치 창이 뜨면 이 창은 닫힙니다." });
+  let ready;
+  try {
+    ready = updater.runInstaller({ file, exe: process.execPath, pid: process.pid, tempDir });
+  } catch {
+    sendUpdateProgress({ step: "failed", title: "설치를 시작하지 못했습니다", message: `홈페이지(${product.website || "findinside.netlify.app"})에서 설치 파일을 내려받아 설치해 주십시오. 지금 쓰시는 버전은 그대로 쓰실 수 있습니다.` });
+    return;
+  }
+  // 진행 창이 화면에 뜬 뒤에 닫는다(빈 화면이 없게). 20초 안에 안 뜨면 그래도 닫는다 — 설치는 창 없이도 이어진다.
+  const shown = await updater.waitForFile(ready, 20_000);
+  await fs.appendFile(path.join(tempDir, "update.log"), `${new Date().toISOString()} 앱: 진행 창 ${shown ? "뜸 확인" : "20초 안에 안 뜸"}, 앱을 닫음\r\n`, "utf8").catch(() => {});
+  app.quit();
+}
+
+// Store판: Store에 창 없이 받아 설치하게 맡긴다. 설치되면 Windows가 앱을 닫고, 작업 스케줄러의 "다시 열기"가 새 버전을 연다.
+async function runStoreUpdate() {
+  sendUpdateProgress({ step: "store" });
+  const family = require("./storeShortcut").packageFamily(process.execPath);
+  const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+  if (updater.scheduleStoreRelaunch({ family, version: app.getVersion(), pid: process.pid, localAppData })) storeRelaunchFamily = family;
+  const result = await updater.runStore("install");
+  // StorePackageUpdateState: 0 대기, 1 받는 중, 2 설치 중, 3 끝남 — 곧 Windows가 앱을 닫는다
+  if ([0, 1, 2, 3].includes(result.state)) {
+    sendUpdateProgress({ step: "store-done" });
+    return;
+  }
+  // 바로 설치하지 못했으면(Store가 아직 새 버전을 내려 주지 않음 등) 오류 대신 Store의 FindInside 화면을 연다
+  updater.cancelStoreRelaunch();
+  storeRelaunchFamily = null;
+  shell.openExternal(updater.STORE_PAGE).catch(() => {});
+  sendUpdateProgress({ step: "failed", title: "Microsoft Store에서 업데이트해 주십시오", message: "Microsoft Store의 FindInside 화면을 열었습니다. [업데이트]를 눌러 주십시오. 지금 쓰시는 버전은 그대로 쓰실 수 있습니다." });
+}
+
+// Store판: 앱을 열 때마다 Store에 새 버전을 묻는다(판 번호는 읽지 않는다)
+async function checkStoreUpdate() {
+  const result = await updater.runStore("check");
+  if (result.updates > 0) offerUpdate({ kind: "store" });
+}
+
 async function checkForUpdate() {
+  if (process.windowsStore && app.isPackaged) return checkStoreUpdate();
   const kind = updater.installKind({ isPackaged: app.isPackaged, windowsStore: process.windowsStore, exePath: process.execPath, productName: app.getName() });
   if (!kind) return;
   const tempDir = path.join(app.getPath("temp"), "FindInside-update");
-  // 지난번 업데이트 때 받아 둔 설치 파일은 지운다
-  await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  // 지난번 업데이트 때 받아 둔 설치 파일은 지운다 (update.log는 남긴다 — 업데이트가 잘못됐을 때 원인을 보려고)
+  for (const name of await fs.readdir(tempDir).catch(() => [])) {
+    if (name.endsWith(".exe") || name === "window-ready") await fs.rm(path.join(tempDir, name), { force: true }).catch(() => {});
+  }
 
   const stateFile = path.join(app.getPath("userData"), "update-check.json");
   const today = updater.localDay();
@@ -502,63 +620,17 @@ async function checkForUpdate() {
     const source = mark?.source && (await updater.readJson(path.join(mark.source, "package.json")));
     if (!mark?.node || !source?.version || updater.compareVersions(source.version, app.getVersion()) <= 0) return;
   }
-  if (!window || window.isDestroyed()) return;
-
-  const { response } = await dialog.showMessageBox(window, {
-    type: "info",
-    title: "FindInside 업데이트",
-    message: `새 버전(${info.version})이 출시되었습니다.`,
-    detail: [
-      info.notes ? `변경 사항: ${info.notes}` : "",
-      `현재 버전: ${app.getVersion()}`,
-      "[지금 업데이트]를 선택하면 새 버전을 내려받아 설치한 후 FindInside를 다시 실행합니다. 설정, 색인, 라이선스 정보는 그대로 유지됩니다."
-    ].filter(Boolean).join("\n\n"),
-    buttons: ["지금 업데이트", "나중에"],
-    defaultId: 0,
-    cancelId: 1,
-    noLink: true
-  });
-  if (response !== 0) return; // [나중에]: 다음 날 다시 묻는다
-
-  if (kind === "personal") {
-    updater.runPersonalUpdate({ mark, exe: process.execPath, pid: process.pid, tempDir });
-    app.quit();
-    return;
-  }
-
-  // 받는 동안(30초~1분) 아무것도 안 보이면 멈춘 줄 알므로 창 제목과 작업 표시줄에 진행을 보여 준다
-  const title = window.getTitle();
-  const showProgress = (ratio) => {
-    if (!window || window.isDestroyed()) return;
-    window.setProgressBar(ratio);
-    window.setTitle(`${title} — 새 버전을 내려받는 중입니다 ${Math.round(ratio * 100)}%`);
-  };
-  showProgress(0);
-  const file = await updater.download({ fetch: net.fetch, info, dir: tempDir, allowed, onProgress: showProgress });
-  if (window && !window.isDestroyed()) {
-    window.setProgressBar(-1);
-    window.setTitle(title);
-  }
-  // 손님이 [지금 업데이트]를 눌렀으므로, 안 되면 말없이 넘기지 않고 알린다 (지금 판은 그대로 쓸 수 있다)
-  const tellFailure = (detail) => {
-    if (!window || window.isDestroyed()) return;
-    dialog.showMessageBox(window, { type: "warning", title: "FindInside 업데이트", message: "업데이트하지 못했습니다.", detail, buttons: ["확인"], noLink: true });
-  };
-  if (!file) {
-    tellFailure("새 버전을 내려받지 못했습니다. 인터넷 연결을 확인한 후 다시 시도해 주십시오. 현재 버전은 그대로 사용할 수 있으며, 내일 다시 알려 드립니다.");
-    return;
-  }
-  try {
-    updater.runInstaller({ file, exe: process.execPath, pid: process.pid, tempDir });
-  } catch {
-    tellFailure(`설치를 시작하지 못했습니다. 홈페이지(${product.website || "findinside.netlify.app"})에서 설치 파일을 내려받아 설치해 주십시오. 현재 버전은 그대로 사용할 수 있습니다.`);
-    return;
-  }
-  app.quit();
+  // [지금 업데이트] [나중에]를 묻는 창은 화면이 띄운다. [나중에]면 다음 날 다시 묻는다.
+  offerUpdate({ kind, info, mark, tempDir, allowed });
 }
 
 // 앱이 끝나면 한글 도우미가 숨겨 둔 한글을 닫게 한다
 app.on("before-quit", stopHwp);
+// Store판 업데이트 중에 손님이 앱을 그냥 닫으면 "다시 열기" 작업이 앱을 다시 열지 않게 표시를 남긴다.
+// (Store가 설치하며 앱을 닫을 때는 앱이 강제로 끝나 여기까지 오지 않는다)
+app.on("before-quit", () => {
+  if (storeRelaunchFamily) updater.markClosedByUser({ family: storeRelaunchFamily, localAppData: process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local") });
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

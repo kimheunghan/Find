@@ -36,6 +36,10 @@ contextBridge.exposeInMainWorld("findInside", {
   buyLicense: () => ipcRenderer.invoke("license:buy"),
   onLicenseChanged: (callback) => ipcRenderer.on("license:changed", (_, value) => callback(value)),
   openLegal: (name) => ipcRenderer.invoke("legal:open", name),
+  onUpdateOffer: (callback) => ipcRenderer.on("update:offer", (_, value) => callback(value)),
+  onUpdateProgress: (callback) => ipcRenderer.on("update:progress", (_, value) => callback(value)),
+  startUpdate: () => ipcRenderer.invoke("update:start"),
+  laterUpdate: () => ipcRenderer.invoke("update:later"),
   onIndexProgress: (callback) => ipcRenderer.on("index:progress", (_, value) => callback(value)),
   onIndexDone: (callback) => ipcRenderer.on("index:done", (_, value) => callback(value)),
   onIndexChanged: (callback) => ipcRenderer.on("index:changed", (_, value) => callback(value))
