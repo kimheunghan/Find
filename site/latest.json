@@ -1,6 +1,6 @@
 {
-  "version": "1.0.8",
-  "url": "https://findinside.pages.dev/download/Find_Setup_v1.0.8.exe",
-  "sha256": "d70d17bfcdece09807a01adca6f10d352181ce1f12acb36618cce3b6dd63de8e",
-  "notes": "앱이 갑자기 종료되어도 설정·색인·라이선스 정보가 손상되지 않도록 저장 방식을 개선했으며, 업데이트 설치가 중간에 멈추던 문제를 해결했습니다."
+  "version": "1.0.9",
+  "url": "https://findinside.pages.dev/download/Find_Setup_v1.0.9.exe",
+  "sha256": "284b2d7286f7ef606a1d4f0822e8bd8012797890a5d5c6aa596c2ed09222fc4e",
+  "notes": "업데이트 진행 상황을 내려받기와 설치 단계로 나누어 표시하고, 내려받기에 실패하면 자동으로 다시 시도하며, 설치하는 동안 진행 창을 표시하도록 개선했습니다."
 }
