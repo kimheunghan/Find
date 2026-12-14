@@ -7,6 +7,8 @@
 // 그래서 앱이 켜질 때마다 그 바로 가기를 시작 메뉴와 같은 방식
 // (explorer.exe shell:AppsFolder\<패키지>!FindInside)으로 고쳐 쓴다. 그러면 늘 지금 깔린 판이 열린다.
 // - 바로 가기가 없으면 처음 한 번만 만든다. 그 뒤 손님이 지우면 다시 만들지 않는다.
+//   단, 업데이트로 판이 바뀐 뒤에 없으면 다시 만든다 — Store 업데이트 때 Windows가 바로 가기를 지우기만 하고
+//   다시 만들지 않은 PC가 있었다(2026-12-14 회사 PC, 1.0.8 → 1.0.9). 그래서 표시 파일에 그때 판 번호를 적어 둔다.
 // - 설치 파일판(exe)처럼 다른 곳을 여는 바로 가기는 건드리지 않는다.
 // - 아이콘 그림은 판마다 바뀌지 않는 앱 전용 폴더(Packages\<패키지>\LocalState)에 둔다.
 // - 실패해도 앱은 그대로 켜진다.
@@ -29,10 +31,23 @@ function packageFamily(exePath) {
   return `${pieces[0]}_${pieces[4]}`;
 }
 
+// 실행 파일 경로에서 패키지 판 번호("1.0.9.0")를 얻는다. Store판이 아니면 null
+function packageVersion(exePath) {
+  const parts = String(exePath || "").split(/[\\/]/);
+  const at = parts.findIndex((part) => part.toLowerCase() === "windowsapps");
+  const pieces = at < 0 || !parts[at + 1] ? [] : parts[at + 1].split("_");
+  return pieces.length === 5 && pieces[1] ? pieces[1] : null;
+}
+
 // 지금 바로 가기를 보고 무엇을 할지 정한다. existing: 읽은 바로 가기({target, args}) 또는 null(없음).
+// made: 전에 바로 가기를 맞춘 적이 있는지, madeVersion: 그때 판 번호(1.0.9 이전 판이 남긴 표시는 ""), version: 지금 판 번호.
 // 돌려주는 값: "write"(만들거나 고쳐 씀), "skip"(그대로 둠)
-function decide({ existing, aumid, made, icon }) {
-  if (!existing) return made ? "skip" : "write"; // 손님이 지운 것은 다시 만들지 않는다
+function decide({ existing, aumid, made, madeVersion = "", version = "", icon }) {
+  if (!existing) {
+    if (!made) return "write"; // 처음
+    // 같은 판에서 없어졌으면 손님이 지운 것 — 다시 만들지 않는다. 판이 바뀌었으면 업데이트가 지운 것 — 다시 만든다.
+    return madeVersion !== version ? "write" : "skip";
+  }
   const target = String(existing.target || "").toLowerCase();
   const args = String(existing.args || "").trim().toLowerCase();
   const opensByName = target.endsWith("\\explorer.exe") && args === `shell:appsfolder\\${aumid}`.toLowerCase();
@@ -67,6 +82,11 @@ function fixStoreShortcut({ shell, exePath, desktopDir, dataDir, localAppData, w
   const file = path.join(desktopDir, SHORTCUT);
   const mark = path.join(dataDir, MADE_MARK);
   const made = fs.existsSync(mark);
+  const version = packageVersion(exePath) || "";
+  let madeVersion = "";
+  try {
+    madeVersion = made ? fs.readFileSync(mark, "utf8").trim() : "";
+  } catch {}
   let existing = null;
   if (fs.existsSync(file)) {
     try {
@@ -77,7 +97,7 @@ function fixStoreShortcut({ shell, exePath, desktopDir, dataDir, localAppData, w
     }
   }
   const icon = stableIcon({ exePath, family, localAppData });
-  const action = decide({ existing, aumid, made, icon });
+  const action = decide({ existing, aumid, made, madeVersion, version, icon });
   if (action === "write") {
     shell.writeShortcutLink(file, "create", {
       target: path.join(windir || "C:\\Windows", "explorer.exe"),
@@ -89,9 +109,9 @@ function fixStoreShortcut({ shell, exePath, desktopDir, dataDir, localAppData, w
     });
   }
   try {
-    fs.writeFileSync(mark, "");
+    fs.writeFileSync(mark, version);
   } catch {}
   return action;
 }
 
-module.exports = { SHORTCUT, APP_ID, packageFamily, decide, stableIcon, fixStoreShortcut };
+module.exports = { SHORTCUT, APP_ID, packageFamily, packageVersion, decide, stableIcon, fixStoreShortcut };
