@@ -1,6 +1,6 @@
 {
-  "version": "1.0.9",
-  "url": "https://findinside.pages.dev/download/Find_Setup_v1.0.9.exe",
-  "sha256": "284b2d7286f7ef606a1d4f0822e8bd8012797890a5d5c6aa596c2ed09222fc4e",
-  "notes": "업데이트 진행 상황을 내려받기와 설치 단계로 나누어 표시하고, 내려받기에 실패하면 자동으로 다시 시도하며, 설치하는 동안 진행 창을 표시하도록 개선했습니다."
+  "version": "1.0.10",
+  "url": "https://findinside.pages.dev/download/Find_Setup_v1.0.10.exe",
+  "sha256": "1c533e45c84636ca3a844373c52adbb9b67ee8df1554031b3e95daa0c9f0a11f",
+  "notes": "Microsoft Store에서 업데이트한 뒤 바탕화면 바로 가기가 사라지던 문제를 고쳤습니다."
 }
