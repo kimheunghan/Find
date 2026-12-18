@@ -11,7 +11,7 @@
 // - 주소에 ?test=1이 있으면 Paddle 시험 환경(sandbox)으로 연다.
 // - 실제 환경 값이 비어 있으면(Paddle 실제 판매 시작 전) 지금 쓰는 Lemon Squeezy 결제로 넘긴다.
 //   디자인 파일을 받기 전에 바로 넘기려고 <head> 맨 위에 둔다 (맨 아래에 두면 페이지가 다 뜬 뒤에야 넘어가 느렸다).
-const PADDLE = {"sandbox":{"clientToken":"test_6888469b75c9ecdde652ea62ca4","priceId":"pri_01m80etg52ssx88fxh1jxx0rts","licenseServer":"https://preview.jocbo.pages.dev"},"live":{"clientToken":"","priceId":"","licenseServer":"https://jocbo.pages.dev"}};
+const PADDLE = {"sandbox":{"clientToken":"test_6888469b75c9ecdde652ea62ca4","priceId":"pri_01m80etg52ssx88fxh1jxx0rts","licenseServer":"https://preview.jocbo.pages.dev"},"live":{"clientToken":"live_e226b9aa80ed7a8af16876d3b35","priceId":"pri_01ma4wvwgbfz8j58kk4ygcrmbe","licenseServer":"https://jocbo.pages.dev"}};
 const FALLBACK = "https://findinside.lemonsqueezy.com/checkout/buy/6f7dd9c7-6555-468b-a9ac-6f8e60a54c6e";
 const test = new URLSearchParams(location.search).has("test");
 const config = test ? PADDLE.sandbox : PADDLE.live;

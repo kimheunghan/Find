@@ -49,7 +49,7 @@
 <script>
 // 키 다시 보내기는 라이선스 서버(우리의 족보와 같이 씀)의 /api/license/resend가 한다.
 // 서버 주소는 src/product.json의 paddle.*.licenseServer. ?test=1이면 시험 서버.
-const PADDLE = {"sandbox":{"clientToken":"test_6888469b75c9ecdde652ea62ca4","priceId":"pri_01m80etg52ssx88fxh1jxx0rts","licenseServer":"https://preview.jocbo.pages.dev"},"live":{"clientToken":"","priceId":"","licenseServer":"https://jocbo.pages.dev"}};
+const PADDLE = {"sandbox":{"clientToken":"test_6888469b75c9ecdde652ea62ca4","priceId":"pri_01m80etg52ssx88fxh1jxx0rts","licenseServer":"https://preview.jocbo.pages.dev"},"live":{"clientToken":"live_e226b9aa80ed7a8af16876d3b35","priceId":"pri_01ma4wvwgbfz8j58kk4ygcrmbe","licenseServer":"https://jocbo.pages.dev"}};
 const test = new URLSearchParams(location.search).has("test");
 const server = (test ? PADDLE.sandbox : PADDLE.live).licenseServer;
 document.getElementById("testNotice").hidden = !test;
