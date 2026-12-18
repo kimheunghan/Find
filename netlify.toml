@@ -5,6 +5,10 @@
 [build]
   command = "node scripts/site-netlify.js"
   publish = "release/site-netlify"
+  # 홈페이지 파일이 바뀌지 않은 푸시(문서·프로그램만 고친 것)는 올리지 않는다. 한 번 올릴 때마다 15크레딧이 들고
+  # 무료는 한 달 300크레딧이라, 다 쓰면 다음 결제 주기까지 홈페이지를 못 고친다 (2026-11, 2026-12에 멈춤).
+  # 이 명령이 0으로 끝나면 건너뛰고, 아니면 올린다. 견줄 커밋이 없거나 같으면(손으로 Trigger deploy) 올린다.
+  ignore = "[ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- site scripts/site-netlify.js netlify.toml"
 
 # 설치 파일 링크(/download/Find_Setup_v<버전>.exe): Cloudflare는 functions/download가 GitHub에서 받아 넘겨주지만,
 # Netlify에는 그 함수가 없으므로 Netlify가 pages.dev의 그 주소를 대신 불러와 넘겨준다 (status 200 = 프록시).
