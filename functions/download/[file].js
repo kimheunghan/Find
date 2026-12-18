@@ -26,6 +26,17 @@ export async function onRequest({ request, params, env }) {
   // 예전 이름 Find_Setup.exe → 가장 새 릴리스의 태그를 알아내 버전 붙은 파일로 내려준다 (받은 파일 이름에 버전이 보이게)
   const match = /^Find_Setup(?:_v(\d+\.\d+\.\d+))?\.exe$/.exec(file);
   if (!match) return new Response("Not found", { status: 404 });
+
+  // netlify.app/download/…는 Netlify가 이 함수를 불러 파일을 넘겨주는데(프록시), 그러면 113MB가 Netlify를 지나가며
+  // 한 번에 약 2크레딧이 든다. 무료 크레딧이 떨어지면 홈페이지를 못 고치므로(2026-12), 처음 온 요청에는 파일 대신
+  // pages.dev 주소(?direct=1)를 알려 준다. 손님 브라우저와 앱은 그 주소로 바로 와서 받는다 (2026-12-19 사장님 결정).
+  const url = new URL(request.url);
+  if (!url.searchParams.has("direct")) {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: `https://findinside.pages.dev/download/${file}?direct=1`, "Cache-Control": "no-store" }
+    });
+  }
   let version = match[1];
   if (!version) {
     const latest = await fetch(`${RELEASES}/latest`, { redirect: "manual" });

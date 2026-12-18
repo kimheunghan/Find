@@ -1,18 +1,30 @@
-// Cloudflare Pages 미들웨어: pages.dev로 들어온 페이지 요청을 대표 주소 netlify.app의 같은 주소로 늘 301로 넘긴다.
-// 같은 내용이 두 주소로 색인돼 구글이 한쪽을 숨기고 점수가 나뉘던 것을 한 곳에 모은다 (2026-10-13 결정).
-// /download/ 는 넘기지 않는다 — 설치 파일은 functions/download가 계속 내주고, Netlify도 netlify.toml 프록시로 여기서 받아 간다.
-// Netlify는 functions/ 폴더를 쓰지 않으므로 이 파일은 netlify.app에 영향이 없다.
+// Cloudflare Pages 미들웨어 (findinside.pages.dev). 대표 주소는 findinside.netlify.app이다.
 //
-// 2026-11-29~12-11에는 Netlify 배포가 멈춘 동안 pages.dev를 열어 두었다(두 곳 latest.json 판이 다르면 넘기지 않음).
-// 그런데 새 판을 올릴 때마다·Netlify 확인이 한 번 실패할 때마다 pages.dev가 잠깐씩 열려, 구글 서치 콘솔에
-// "리디렉션이 포함된 페이지", "중복 페이지, Google에서 사용자와 다른 표준을 선택함"이 생겼다.
-// 그래서 2026-12-11(사장님 결정) 조건 없이 늘 넘기도록 되돌렸다.
+// 지금(2026-12-19, 사장님 결정): Netlify 무료 크레딧이 떨어져 2027-01-07까지 netlify.app에 새 내용을 못 올린다.
+// 그동안 새 내용(1.0.10, 새 FAQ, 결제 안내)은 pages.dev에서 보여 준다. netlify.app은 옛 내용 그대로 열려 있다.
+// - 검색에는 netlify.app만 나오게 pages.dev 페이지에 noindex를 붙인다 (11~12월에 "중복 페이지"가 생겼던 것을 막으려고).
+// - 구매: Paddle이 pages.dev 주소를 아직 승인하지 않아 결제 창이 안 열리므로 Lemon Squeezy로 보낸다.
+// - 키 다시 받기: 키 서버가 pages.dev에서 온 요청을 아직 받지 않으므로 netlify.app으로 보낸다.
+// Netlify가 풀려 netlify.app이 새 내용으로 바뀌면 OPEN을 false로 — 예전처럼 모든 페이지를 netlify.app으로 301로 넘긴다.
+// Netlify는 functions/ 폴더를 쓰지 않으므로 이 파일은 netlify.app에 영향이 없다.
+const OPEN = true;
 const NETLIFY = "findinside.netlify.app";
+const LEMON = "https://findinside.lemonsqueezy.com/checkout/buy/6f7dd9c7-6555-468b-a9ac-6f8e60a54c6e";
+
+const go = (location) => new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } });
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
+  // 설치 파일은 늘 functions/download가 내준다
   if (url.pathname.startsWith("/download/")) return context.next();
-  // 앱 화면 사진(shot-*.jpg)은 티스토리 글이 이 주소로 불러 쓴다 — 늘 여기서 내준다 (Netlify로 넘기면 그쪽 크레딧이 든다)
+  // 앱 화면 사진(shot-*.jpg)은 티스토리 글이 이 주소로 불러 쓴다 — 늘 여기서 내준다
   if (/^\/shot-[\w-]+\.jpg$/.test(url.pathname)) return context.next();
-  return Response.redirect(`https://${NETLIFY}${url.pathname}${url.search}`, 301);
+  if (!OPEN) return Response.redirect(`https://${NETLIFY}${url.pathname}${url.search}`, 301);
+
+  if (/^\/buy(\.html)?$/.test(url.pathname)) return go(LEMON);
+  if (/^\/license(\.html)?$/.test(url.pathname)) return go(`https://${NETLIFY}/license${url.search}`);
+  const response = await context.next();
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", "noindex");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
